@@ -137,3 +137,7 @@ A Schulferien.org külön adatbázisát nem másoljuk át: az oldal ingyenes web
 
 ## 7. FOK-GYEM 1.1 HOF-konverter
 A hetedik fülön válassz egy vagy több `.hof` fájlt vagy ZIP-csomagot, majd az Átalakítás gombot. Az eredmények egyenként vagy ZIP-ben tölthetők le. A fájlnév `_FOKGYEM_1.1.hof`, a `[name]` mező ` - FOK-GYEM 1.1` toldalékot kap. A konverter bővíti a célállomási és megállói mezőket (legalább 41/30); az egyedi FOK-GYEM-feliratokat nem írja felül. A hiányzó megállódefiníciók pótlása kikapcsolható. A régi és táblázatos HOF-formátum, ANSI bájtmegőrzés, UTF-8 és BOM-os UTF-16 támogatott. A feldolgozás helyi; a hibák és a szintetikus megállópótlások a jelentésbe kerülnek. A generált kijelzőszövegek és a tényleges működés ellenőrzendők; ez nem hivatalos The Creators-eszköz. Hangfájlokat nem generál.
+
+
+## Windows kiegészítő: OMSI Tools Sync
+A különálló Windows szinkronizáló a [windows-sync](windows-sync/README.md) mappában található. Helyi meghajtók, OpenOMSI-profilok és Google Drive tömörített mentések. A webes program ettől független.

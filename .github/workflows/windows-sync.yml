@@ -1,0 +1,44 @@
+name: OMSI Tools Sync Windows
+on:
+  push:
+    branches: [windows-sync]
+    paths:
+      - 'windows-sync/**'
+      - '.github/workflows/windows-sync.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: windows-sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Unit tests (with 7-Zip if installed)
+        run: python -m unittest discover -s tests -v
+      - name: Build single Windows executable
+        run: |
+          python -m pip install pyinstaller==6.17.0
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name OMSIToolsSync app.py
+      - name: Smoke test graphical application
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path dist/OMSIToolsSync.exe) -ArgumentList '--smoke-test' -PassThru
+          if (!$p.WaitForExit(60000)) { $p.Kill(); throw "GUI smoke test timeout" }
+          if ($p.ExitCode -ne 0) { throw "GUI smoke test exit: $($p.ExitCode)" }
+          Get-FileHash dist/OMSIToolsSync.exe -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OMSIToolsSync-Windows-x64
+          path: |
+            windows-sync/dist/OMSIToolsSync.exe
+            windows-sync/README.md
+          if-no-files-found: error
+          retention-days: 30
