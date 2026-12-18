@@ -182,18 +182,30 @@ def controller_maps(a,b):
     return pa,pb,mapone(aa),mapone(bb)
 
 def keyboard_map(text):
-    # OMSI's keyboard.cfg is positional. Unknown/malformed formats are not rewritten.
-    # Treat a named binding block as one value; duplicate actions are kept together.
-    pattern=re.compile(r"(?mi)^\s*\[(?:key|keybinding)\][ \t]*\r?$")
-    m=list(pattern.finditer(text))
-    if not m:return None
-    d={}
-    for i,x in enumerate(m):
-        block=text[x.start():m[i+1].start() if i+1<len(m) else len(text)].strip().replace("\r\n","\n")
-        lines=block.splitlines()
-        if len(lines)<2:return None
-        d.setdefault(lines[1].strip().casefold(),[]).append(block)
-    return text[:m[0].start()],d
+    # OpenOMSI KeyboardCfg: [game]/[vehicles] followed by [entry], action,
+    # scan code and modifier. Keep all bindings for the same action together.
+    d={};section="game";seen=False
+    lines=text.splitlines();i=0
+    while i<len(lines):
+        line=lines[i].strip();i+=1
+        if not line or line.startswith(("#",";")):continue
+        tag=line.casefold()
+        if tag in ("[game]","[vehicles]"):section=tag[1:-1];seen=True;continue
+        if tag!="[entry]" or i+2>=len(lines):return None
+        action=lines[i].strip();code=lines[i+1].strip();modifier=lines[i+2].strip();i+=3
+        if not action or action.startswith("[") or not re.fullmatch(r"-?\d+",code) or not re.fullmatch(r"-?\d+",modifier):return None
+        d.setdefault(section+":"+action.casefold(),[]).append([action,code,modifier]);seen=True
+    return d if seen else None
+
+def keyboard_text(d):
+    lines=[]
+    for section in ("game","vehicles"):
+        lines.append("["+section+"]")
+        for key,bindings in d.items():
+            if key.startswith(section+":"):
+                for action,code,modifier in bindings:lines.extend(["","[entry]",action,code,modifier])
+        lines.append("")
+    return "\r\n".join(lines)+"\r\n"
 
 def merge_config(a,b,base=None):
     """Return left bytes, right bytes and the common merge baseline."""
@@ -221,10 +233,9 @@ def merge_config(a,b,base=None):
         return data,data,out
     if name=="keyboard.cfg":
         aa,bb=keyboard_map(left),keyboard_map(right)
-        if aa and bb:
-            pa,ma=aa;pb,mb=bb;out=merge_map(ma,mb,base,a.ns,b.ns)
-            text=(pa if newer_a else pb).strip()+"\n"+"\n\n".join(x for v in out.values() for x in v)+"\n"
-            data=encode(text,enc);return data,data,out
+        if aa is not None and bb is not None:
+            out=merge_map(aa,bb,base,a.ns,b.ns)
+            data=encode(keyboard_text(out),enc);return data,data,out
         # Unknown format: newest complete file, preserved by backup; no guessed parser.
         data=choose(a.read(),b.read(),None,a.ns,b.ns,name);return data,data,None
     if name=="profiles.json" or name=="graphics_profiles.json" or "graphics_profiles/" in a.rel.casefold():

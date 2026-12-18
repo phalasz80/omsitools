@@ -47,6 +47,17 @@ class SyncTests(unittest.TestCase):
             _,dev=device_blocks((r/"Inputs/gamectrler.cfg").read_text())
             self.assertEqual(len(dev),3)
             self.assertTrue(any(g=="abc" and "[openOMSI.FFInvert]\n1" in raw for _,g,raw in dev))
+    def test_keyboard_native_entries(self):
+        def k(a,b):return "[game]\n[entry]\nfoo\n"+str(a)+"\n0\n[vehicles]\n[entry]\nbar\n"+str(b)+"\n1\n"
+        self.put(self.a,"Inputs/keyboard.cfg",k(10,20))
+        self.put(self.b,"Inputs/keyboard.cfg",k(10,20))
+        baseline=self.plan("profile").baseline
+        self.put(self.a,"Inputs/keyboard.cfg",k(11,20),2*10**9)
+        self.put(self.b,"Inputs/keyboard.cfg",k(10,21),3*10**9)
+        p=self.plan("profile",prior=baseline);self.apply(p)
+        d=keyboard_map((self.a/"Inputs/keyboard.cfg").read_text())
+        self.assertEqual(d["game:foo"][0][1],"11")
+        self.assertEqual(d["vehicles:bar"][0][1],"21")
     def test_active_profile_independent(self):
         for root,name,ts in ((self.a,"Wheel",2*10**9),(self.b,"Pad",3*10**9)):
             self.put(root,"Inputs/profiles.json",json.dumps({"active":name,"default":name,"buses":{name:name}}),ts)
