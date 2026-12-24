@@ -3,12 +3,13 @@ from __future__ import annotations
 import hashlib,json,os,queue,sys,tempfile,threading,uuid
 from datetime import datetime
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox
 from sync_core import CONTENT,Cancelled,Conflict,Plan,public_root,distinct,plan_pair,execute,valid_rel
 from cloud import Drive,archive_name,build_archive,unpack_archive
 
-VERSION="0.1.0"
+VERSION="0.3.0"
 HOME=Path(os.environ.get("LOCALAPPDATA",Path.home()/".local"/"share"))/"OMSITools"/"Sync"
 HOME.mkdir(parents=True,exist_ok=True)
 CONFIG=HOME/"config.json";BASE=HOME/"baseline.json";BACKUP=HOME/"backups"
@@ -93,10 +94,10 @@ class App(tk.Tk):
     def build(self):
         hdr=tk.Frame(self,bg="#183747",padx=23,pady=14);hdr.pack(fill="x")
         ttk.Label(hdr,text="OMSI Tools  /  Sync",style="Header.TLabel").pack(anchor="w")
-        ttk.Label(hdr,text="Helyi tartalmak · OpenOMSI-profilok · Google Drive",style="SubHeader.TLabel").pack(anchor="w")
+        ttk.Label(hdr,text="Helyi tartalmak · OpenOMSI ↔ neoOMSI · Google Drive",style="SubHeader.TLabel").pack(anchor="w")
         tk.Label(hdr,text="v"+VERSION,bg="#183747",fg="#b8d5df",font=("Segoe UI",10)).place(relx=1,rely=0,x=-5,y=6,anchor="ne")
         nb=ttk.Notebook(self);nb.pack(fill="x",padx=13,pady=(8,0))
-        local=ttk.Frame(nb);cloud=ttk.Frame(nb);nb.add(local,text="  Helyi szinkron  ");nb.add(cloud,text="  Google Drive  ")
+        local=ttk.Frame(nb);cloud=ttk.Frame(nb);nb.add(local,text="  Helyi szinkron  ");nb.add(cloud,text="  Google Drive  ");engines=ttk.Frame(nb);nb.add(engines,text="  OpenOMSI ↔ neoOMSI  ");ep=self.panel(engines);self.label(ep,"Mezőszintű, kétirányú beállításszinkron: helyi és aszinkron Drive eseménycsere.").pack(anchor="w");self.button(ep,"Motorbeállítások szinkronizálása",self.engine_window,True).pack(anchor="w",pady=10);self.label(ep,"Az útvonalak, a vezérlők és a GPU-függő értékek alapból gépfüggők.").pack(anchor="w")
         p=self.panel(local);self.pathrow(p,"A · OMSI-mappa", "a");self.pathrow(p,"B · OMSI-mappa", "b")
         self.label(p,"Szinkronizálandó tartalmak").pack(anchor="w",pady=(5,0));self.checks(p,self.flags)
         row=ttk.Frame(p,style="Panel.TFrame");row.pack(fill="x");self.label(row,"Irány").pack(side="left",padx=(0,10))
@@ -145,6 +146,11 @@ class App(tk.Tk):
         self.log.pack(fill="x",padx=15,pady=(0,10))
         for v in list(self.vars.values())+list(self.flags.values())+list(self.cloud_flags.values())+[self.profile,self.cloud_profile,self.verify,self.republish]:
             v.trace_add("write",self.changed)
+
+    def engine_window(self):
+        from engine_ui import EngineWindow
+        if getattr(self,"eng_win",None) and self.eng_win.winfo_exists(): self.eng_win.lift();return
+        self.eng_win=EngineWindow(self,HOME)
 
     def changed(self,*_):
         if not self.busy and self.pending:
@@ -271,6 +277,7 @@ class App(tk.Tk):
             self.drive(d);count=size=0
             for kind,root in roots.items():
                 entries=scan(root,kind,filters if kind=="content" else (),self.stop.is_set,self.msg)
+                if entries.blocked: raise Conflict("Ütköző tartalmú fájlok: teljes snapshot nem készíthető, előbb oldd fel a naplózott ütközéseket.")
                 count+=len(entries);size+=sum(e.size for e in entries.values())
             if not count:raise ValueError("Nincs menthető fájl")
             return {"kind":"backup","count":count,"size":size,"d":d,"roots":roots,"filters":filters}
@@ -317,6 +324,7 @@ class App(tk.Tk):
         self.transferred=0;self.run(fn,"Szinkronizálás / biztonsági mentés",clear=False)
     def cancel(self):self.stop.set();self.stage.set("Megszakítás folyamatban…")
     def close(self):
+        if getattr(self,"eng_win",None) and self.eng_win.winfo_exists(): self.eng_win.close();return
         if self.busy:
             if messagebox.askyesno("Futó művelet","Megszakítod a műveletet?"):self.cancel()
             return
@@ -326,3 +334,4 @@ if __name__=="__main__":
     if "--smoke-test" in sys.argv:
         app.update_idletasks();app.destroy()
     else:app.mainloop()
+
