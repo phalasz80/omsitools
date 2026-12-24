@@ -39,6 +39,7 @@ def build_zip(path,roots,selected,compression=zipfile.ZIP_DEFLATED,cancel=lambda
     with zipfile.ZipFile(path,"w",compression=compression,allowZip64=True,compresslevel=5 if compression==zipfile.ZIP_DEFLATED else None) as z:
         for kind,root in roots.items():
             entries=scan(root,kind,selected if kind=="content" else (),cancel,log)
+            if entries.blocked:raise ValueError("Eltérő névütközés: hiányos snapshot nem menthető.")
             for e in entries.values():
                 check(cancel);path_in=kind+"/"+e.rel;h=hashlib.sha256()
                 info=zipfile.ZipInfo(path_in);info.compress_type=compression
@@ -173,3 +174,4 @@ class Drive:
             if remote.get("Size")!=path.stat().st_size or remote.get("Hashes",{}).get("MD5","").lower()!=h.hexdigest():
                 raise IOError("Távoli Drive méret/MD5 nem igazolt")
             self.log("Online Google Drive: méret és MD5 visszaellenőrizve.")
+
