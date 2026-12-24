@@ -15,4 +15,4 @@ try:
 except Exception as e:
     with (home/'launch.log').open('a',encoding='utf-8') as f:f.write(str(datetime.now())+'\n'+traceback.format_exc()+'\n')
     import ctypes
-    ctypes.windll.user32.MessageBoxW(None,str(e)+'\nNapló: '+str(home/'launch.log'),'OMSI Sync 0.3.0',16)
+    ctypes.windll.user32.MessageBoxW(None,str(e)+'\nNapló: '+str(home/'launch.log'),'OMSI Sync 0.3.1',16)
