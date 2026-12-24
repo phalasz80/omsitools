@@ -46,3 +46,6 @@ Másik gépen: frissítsd a Drive-listát, válaszd ki a másik gép legfrissebb
 Az új **OpenOMSI ↔ neoOMSI** lapon mezőszintű, offline-first szinkron érhető el.
 A telepítés, két gép közötti eseménycsere és korlátozások leírása: SYNC_030.md.
 A régi tartalmi és profilfunkciók megmaradtak.
+
+## 0.3.1
+Az új csoportonkénti motorbeállítás-szinkron, Weather-fájlszinkron és választható neoOMSI eszközprofil leírása: SYNC_031.md. Ez felülírja a 0.3.0 korábbi hatókör-leírását.
