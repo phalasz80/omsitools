@@ -75,9 +75,13 @@ def allowed(rel,kind,selected=()):
         return len(parts)==2 and parts[-1].casefold().endswith(".json")
     return False
 
+class ScanResult(dict):
+    def __init__(self):
+        super().__init__();self.blocked={};self.aliases={}
 def scan(root,kind,selected=(),cancel=lambda:False,log=noop):
     if not root.is_dir():raise ValueError(f"Nem létező mappa: {root}")
-    result={}
+    result=ScanResult()
+    groups={}
     roots={x.casefold() for x in CONTENT} if kind=="content" else PROFILE_FILES|PROFILE_DIRS
     for top in root.iterdir():
         check(cancel)
@@ -88,8 +92,21 @@ def scan(root,kind,selected=(),cancel=lambda:False,log=noop):
             check(cancel);rel=p.relative_to(root).as_posix()
             if not allowed(rel,kind,selected): continue
             key=rel.casefold()
-            if key in result: raise Conflict(f"Kis-/nagybetűs névütközés: {rel}")
-            result[key]=make_entry(p,rel)
+            groups.setdefault(key,[]).append(make_entry(p,rel))
+    for key,entries in groups.items():
+        check(cancel)
+        entries.sort(key=lambda e:e.rel)
+        first=entries[0]
+        if len(entries)>1:
+            names=[e.rel for e in entries]
+            if all(same(first,e,cancel,True) for e in entries[1:]):
+                result.aliases[key]=names
+                log("Azonos tartalmú névaliasok (eredetiek megmaradnak): "+", ".join(names))
+            else:
+                result.blocked[key]=names
+                log("Eltérő tartalmú névütközés – zárolt, eredetiek érintetlenek: "+", ".join(names))
+                continue
+        result[key]=first
     log(f"{root} · {len(result):,} fájl".replace(","," "))
     return result
 
@@ -300,6 +317,14 @@ def plan_pair(a,b,kind,selected=(),direction="both",verify=True,prior=None,cance
     distinct(a,b)
     actual_a=scan(a,kind,selected,cancel,log);actual_b=scan(b,kind,selected,cancel,log)
     p=Plan();prior=prior or {};results={}
+    blocked=set(actual_a.blocked)|set(actual_b.blocked)
+    aliases=set(actual_a.aliases)|set(actual_b.aliases)
+    for key in sorted(blocked):
+        p.conflicts.append(f"{key}: eltérő tartalmú névütközés; A={actual_a.blocked.get(key,[])} B={actual_b.blocked.get(key,[])}")
+    if kind=="profile" and (blocked or aliases):
+        # A conflicting active profile can indirectly write other keys; block profile merge as a unit.
+        p.conflicts.append("Profil névütközés: automatikus profil-összefésülés kihagyva.")
+        return p
     active_a=active_profile(actual_a) if kind=="profile" else None
     active_b=active_profile(actual_b) if kind=="profile" else None
     if kind=="profile" and direction=="both":
@@ -322,8 +347,12 @@ def plan_pair(a,b,kind,selected=(),direction="both",verify=True,prior=None,cance
         p.ops.append(Op(root,rel,side,existing,source,data,ns,reason))
     for key in sorted(aa.keys()|bb.keys()):
         check(cancel)
-        if key in live_keys:continue
+        if key in live_keys or key in blocked:continue
         x,y=aa.get(key),bb.get(key)
+        if key in aliases and x and y:
+            if same(x,y,cancel,True):p.matched+=1
+            else:p.conflicts.append(f"{key}: eltérő cél/forrás azonos tartalmú névaliasok mellett; nincs felülírás")
+            continue
         try:
             if direction=="a2b":
                 if x:add("B",key,x,ns=x.ns,reason="A → B");results[key]=(x,None,x.ns)
@@ -408,3 +437,4 @@ def execute(plan,backup,job,cancel=lambda:False,log=noop,progress=noop):
         except Cancelled:raise
         except Exception as e:errors.append(f"{op.rel}: {e}");log("HIBA "+errors[-1])
     return done,errors
+
