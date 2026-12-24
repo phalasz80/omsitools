@@ -9,7 +9,7 @@ from tkinter import ttk,filedialog,messagebox
 from sync_core import CONTENT,Cancelled,Conflict,Plan,public_root,distinct,plan_pair,execute,valid_rel
 from cloud import Drive,archive_name,build_archive,unpack_archive
 
-VERSION="0.3.0"
+VERSION="0.3.1"
 HOME=Path(os.environ.get("LOCALAPPDATA",Path.home()/".local"/"share"))/"OMSITools"/"Sync"
 HOME.mkdir(parents=True,exist_ok=True)
 CONFIG=HOME/"config.json";BASE=HOME/"baseline.json";BACKUP=HOME/"backups"
