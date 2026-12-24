@@ -1,4 +1,6 @@
-# OMSI Tools Sync 0.1.0 – Windows
+# OMSI Tools Sync 0.2.0 – Windows
+
+**0.2.0:** SHA-256 ellenőrzésű, adatmegőrző casefold-csoportok; eltérő fájlok kihagyása és naplózása; ütköző profilok blokkolása, felhőmentésnél eltérő ütközés elutasítása. A Windows EXE saját Python/Tk futtatórendszerét tartalmazza.
 
 Különálló, magyar nyelvű asztali alkalmazás az OMSI Tools programcsomaghoz. Nem igényli a böngészős OMSI Tools indítását.
 
@@ -38,3 +40,9 @@ Másik gépen: frissítsd a Drive-listát, válaszd ki a másik gép legfrissebb
 
 ## Teszt és build
 `python -m unittest discover -s tests -v`. A GitHub Actions Windows workflow a tesztek után PyInstallerrel egyetlen EXE-t épít, futtat egy GUI-indítási próbát és letölthető artifactot ad. A teljes online használat saját Drive-fiókkal ellenőrizendő. Forrásformátumok: [openOMSI Controls](https://openomsi.org/docs/launcher/controls/), [Settings](https://openomsi.org/docs/launcher/settings/), [Profile](https://openomsi.org/docs/launcher/profile/); a formátumok viselkedését az openOMSI upstream input_profiles.rs és controllers/cfg.rs fájljai alapján határoztuk meg, saját implementációval.
+
+
+## 0.3.0 kiegészítés
+Az új **OpenOMSI ↔ neoOMSI** lapon mezőszintű, offline-first szinkron érhető el.
+A telepítés, két gép közötti eseménycsere és korlátozások leírása: SYNC_030.md.
+A régi tartalmi és profilfunkciók megmaradtak.
